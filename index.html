@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Milans Schlemmer-Plan</title>
+    <style>
+        :root {
+            --orange: #f97316;
+            --green: #166534;
+            --blue: #2563eb;
+            --purple: #7c3aed;
+            --red: #ef4444;
+            --bg: #fffaf5;
+            --white: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+
+        * { 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent; 
+            outline: none; 
+            -webkit-touch-callout: none;
+        }
+        
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg); color: var(--text);
+            overflow: hidden; line-height: 1.5;
+        }
+
+        /* --- LAYOUT --- */
+        .app-container { 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+            height: -webkit-fill-available;
+            width: 100%; 
+        }
+
+        header { 
+            background: var(--orange); color: white; 
+            padding: calc(15px + var(--safe-top)) 15px 15px; 
+            text-align: center; flex-shrink: 0; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        header h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+        header p { margin: 2px 0 0 0; font-size: 10px; font-weight: 700; opacity: 0.9; text-transform: uppercase; }
+
+        .content-scroll {
+            flex-grow: 1; overflow-y: auto; padding: 15px;
+            padding-bottom: calc(100px + var(--safe-bottom));
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .section { display: none; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        #section-w1 { display: block; }
+        
+        /* Navigation Logic */
+        #w1:target ~ .app-container .content-scroll #section-w1 { display: block; }
+        #w2:target ~ .app-container .content-scroll #section-w2 { display: block; }
+        #list:target ~ .app-container .content-scroll #section-list { display: block; }
+        #snacks:target ~ .app-container .content-scroll #section-snacks { display: block; }
+        #cook:target ~ .app-container .content-scroll #section-cook { display: block; }
+        #power:target ~ .app-container .content-scroll #section-power { display: block; }
+        #safe:target ~ .app-container .content-scroll #section-safe { display: block; }
+
+        #w2:target ~ .app-container .content-scroll #section-w1,
+        #list:target ~ .app-container .content-scroll #section-w1,
+        #snacks:target ~ .app-container .content-scroll #section-w1,
+        #cook:target ~ .app-container .content-scroll #section-w1,
+        #power:target ~ .app-container .content-scroll #section-w1,
+        #safe:target ~ .app-container .content-scroll #section-w1 { display: none; }
+
+        /* --- MOBILE CARDS --- */
+        .card { 
+            background: var(--white); border: 1px solid var(--border); 
+            border-radius: 16px; padding: 16px; margin-bottom: 15px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .day-label { font-weight: 800; color: var(--orange); font-size: 11px; text-transform: uppercase; margin-bottom: 8px; display: block; }
+        
+        .meal { display: flex; align-items: center; margin-bottom: 12px; }
+        .meal:last-of-type { margin-bottom: 0; }
+        .icon { font-size: 24px; margin-right: 12px; width: 32px; text-align: center; flex-shrink: 0; }
+        .info b { font-size: 9px; color: #94a3b8; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+        .info span { font-size: 15px; font-weight: 700; color: var(--text); }
+
+        .kita-badge {
+            background: #f0fdf4; color: var(--green); padding: 6px 10px; border-radius: 8px;
+            font-size: 11px; font-weight: 800; display: inline-block; margin: 4px 0 10px 44px;
+            border: 1px solid #dcfce7;
+        }
+
+        /* --- INTERAKTIVES RATING --- */
+        .rating-row { 
+            display: flex; gap: 10px; margin-top: 12px; padding-top: 12px; 
+            border-top: 1px dashed var(--border); align-items: center; 
+        }
+        .rate-btn { 
+            border: none; background: #f1f5f9; border-radius: 12px; 
+            height: 44px; width: 44px; font-size: 18px; cursor: pointer; 
+            filter: grayscale(1); transition: 0.2s; display: flex; align-items: center; justify-content: center;
+        }
+        .rate-btn.active { filter: grayscale(0); background: #fef3c7; transform: scale(1.05); }
+
+        /* --- HORIZONTALE NAVIGATION --- */
+        .tab-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            height: calc(75px + var(--safe-bottom));
+            background: var(--white); 
+            border-top: 1px solid var(--border); z-index: 1000;
+            padding-bottom: var(--safe-bottom);
+            display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+        .tab-bar::-webkit-scrollbar { display: none; }
+
+        .tab-link { 
+            flex: 0 0 20%; min-width: 70px; scroll-snap-align: start;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            color: #94a3b8; font-size: 9px; font-weight: 800; text-decoration: none;
+        }
+        .tab-link span { font-size: 20px; margin-bottom: 2px; }
+        
+        #w1:target ~ .app-container .tab-bar a[href="#w1"],
+        #w2:target ~ .app-container .tab-bar a[href="#w2"],
+        #list:target ~ .app-container .tab-bar a[href="#list"],
+        #snacks:target ~ .app-container .tab-bar a[href="#snacks"],
+        #cook:target ~ .app-container .tab-bar a[href="#cook"],
+        #power:target ~ .app-container .tab-bar a[href="#power"],
+        #safe:target ~ .app-container .tab-bar a[href="#safe"] { color: var(--orange); }
+
+        /* --- SHOPPING LIST --- */
+        .shopping-item { 
+            display: flex; align-items: center; padding: 14px 0; 
+            border-bottom: 1px solid #f1f5f9; cursor: pointer; 
+        }
+        .shopping-item input { 
+            width: 24px; height: 24px; margin-right: 15px; 
+            accent-color: var(--orange); flex-shrink: 0;
+        }
+        .shopping-item span { font-size: 15px; font-weight: 500; }
+        .list-cat { font-size: 10px; font-weight: 900; color: #94a3b8; text-transform: uppercase; margin: 15px 0 5px 0; letter-spacing: 1px; }
+
+        /* --- TEXT ELEMENTS --- */
+        .recipe-box { 
+            background: #ffffff; padding: 16px; border-radius: 16px; 
+            margin-bottom: 12px; border: 1px solid var(--border); border-left: 5px solid var(--blue); 
+        }
+        .recipe-box b { color: var(--blue); display: block; font-size: 16px; margin-bottom: 4px; }
+        .recipe-box p { margin: 0; font-size: 14px; color: #475569; }
+
+        #fav-list { padding: 0; margin: 10px 0; list-style: none; }
+        #fav-list li { background: #f0fdf4; color: #166534; padding: 12px; border-radius: 12px; margin-bottom: 8px; font-weight: 700; font-size: 14px; display: flex; align-items: center; }
+        #fav-list li::before { content: "❤️"; margin-right: 10px; }
+
+        .btn-reset { 
+            width: 100%; padding: 16px; border-radius: 12px; border: none; 
+            background: #f1f5f9; color: #64748b; font-weight: 800; font-size: 12px; 
+            margin-top: 10px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div id="w1"></div><div id="w2"></div><div id="list"></div><div id="snacks"></div><div id="cook"></div><div id="power"></div><div id="safe"></div>
+
+<div class="app-container">
+    <header>
+        <h1>Milans Schlemmer-Plan</h1>
+        <p>Performance-Ernährung für Milan</p>
+    </header>
+
+    <div class="content-scroll">
+        
+        <!-- WOCHE 1 SECTION -->
+        <div class="section" id="section-w1">
+            <h3 style="color:var(--orange); margin-top:0;">📅 Woche 1: Der Start</h3>
+            
+            <div class="card" data-id="w1d1" data-name="Pellkartoffeln & Quark">
+                <span class="day-label">Montag</span>
+                <div class="meal"><div class="icon">🥣</div><div class="info"><b>Früh</b><span>Zarter Haferbrei & Banane</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🥔</div><div class="info"><b>Abend</b><span>Pellkartoffeln & Quark</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w1d1',1)">👎</button><button class="rate-btn" onclick="rate('w1d1',2)">😐</button><button class="rate-btn" onclick="rate('w1d1',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w1d2" data-name="Couscous mit Erbsen">
+                <span class="day-label">Dienstag</span>
+                <div class="meal"><div class="icon">🥛</div><div class="info"><b>Früh</b><span>Joghurt & Beeren</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🌾</div><div class="info"><b>Abend</b><span>Couscous mit Erbsen (TK)</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w1d2',1)">👎</button><button class="rate-btn" onclick="rate('w1d2',2)">😐</button><button class="rate-btn" onclick="rate('w1d2',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w1d3" data-name="Nudeln & Tomatensauce">
+                <span class="day-label">Mittwoch</span>
+                <div class="meal"><div class="icon">🍞</div><div class="info"><b>Früh</b><span>Labneh-Brot & Gurke</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🍝</div><div class="info"><b>Abend</b><span>Nudeln mit Tomatensauce</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w1d3',1)">👎</button><button class="rate-btn" onclick="rate('w1d3',2)">😐</button><button class="rate-btn" onclick="rate('w1d3',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w1d4" data-name="Rote Linsensuppe">
+                <span class="day-label">Donnerstag</span>
+                <div class="meal"><div class="icon">🥚</div><div class="info"><b>Früh</b><span>Weiches Ei & Brot</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🍲</div><div class="info"><b>Abend</b><span>Rote Linsensuppe</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w1d4',1)">👎</button><button class="rate-btn" onclick="rate('w1d4',2)">😐</button><button class="rate-btn" onclick="rate('w1d4',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w1d5" data-name="Dinkel-Pfannkuchen">
+                <span class="day-label">Freitag</span>
+                <div class="meal"><div class="icon">🥞</div><div class="info"><b>Früh</b><span>Dinkel-Pfannkuchen</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🍳</div><div class="info"><b>Abend</b><span>Menemen (mild)</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w1d5',1)">👎</button><button class="rate-btn" onclick="rate('w1d5',2)">😐</button><button class="rate-btn" onclick="rate('w1d5',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w1d6" data-name="Kalter Nudelsalat">
+                <span class="day-label">Samstag</span>
+                <div class="meal"><div class="icon">🍓</div><div class="info"><b>Vormittag</b><span>Quark mit Beeren</span></div></div>
+                <div class="meal"><div class="icon">🥗</div><div class="info"><b>Abend</b><span>Kalter Nudelsalat</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w1d6',1)">👎</button><button class="rate-btn" onclick="rate('w1d6',2)">😐</button><button class="rate-btn" onclick="rate('w1d6',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w1d7" data-name="Abendbrot">
+                <span class="day-label">Sonntag</span>
+                <div class="meal"><div class="icon">🍌</div><div class="info"><b>Früh</b><span>Bananen-Pancakes</span></div></div>
+                <div class="meal"><div class="icon">🧀</div><div class="info"><b>Abend</b><span>Abendbrot & Rohkost</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w1d7',1)">👎</button><button class="rate-btn" onclick="rate('w1d7',2)">😐</button><button class="rate-btn" onclick="rate('w1d7',3)">❤️</button></div>
+            </div>
+        </div>
+
+        <!-- WOCHE 2 SECTION -->
+        <div class="section" id="section-w2">
+            <h3 style="color:var(--green); margin-top:0;">🥗 Woche 2: Energie</h3>
+            
+            <div class="card" data-id="w2d1" data-name="Reis mit Hähnchen">
+                <span class="day-label">Montag</span>
+                <div class="meal"><div class="icon">🥣</div><div class="info"><b>Früh</b><span>Haferbrei & Apfel</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🍚</div><div class="info"><b>Abend</b><span>Reis mit Hähnchen & Erbsen</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w2d1',1)">👎</button><button class="rate-btn" onclick="rate('w2d1',2)">😐</button><button class="rate-btn" onclick="rate('w2d1',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w2d2" data-name="Bulgur-Pilav">
+                <span class="day-label">Dienstag</span>
+                <div class="meal"><div class="icon">🥛</div><div class="info"><b>Früh</b><span>Joghurt mit Nussmus</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🍛</div><div class="info"><b>Abend</b><span>Mildes Bulgur-Pilav</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w2d2',1)">👎</button><button class="rate-btn" onclick="rate('w2d2',2)">😐</button><button class="rate-btn" onclick="rate('w2d2',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w2d3" data-name="Yayla Çorbası">
+                <span class="day-label">Mittwoch</span>
+                <div class="meal"><div class="icon">🥪</div><div class="info"><b>Früh</b><span>Frischkäse-Vollkornbrot</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🍲</div><div class="info"><b>Abend</b><span>Yayla Çorbası (mild)</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w2d3',1)">👎</button><button class="rate-btn" onclick="rate('w2d3',2)">😐</button><button class="rate-btn" onclick="rate('w2d3',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w2d4" data-name="Kartoffel-Gemüse-Suppe">
+                <span class="day-label">Donnerstag</span>
+                <div class="meal"><div class="icon">🍳</div><div class="info"><b>Früh</b><span>Rührei auf Brot</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🍲</div><div class="info"><b>Abend</b><span>Kartoffel-Gemüse-Suppe</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w2d4',1)">👎</button><button class="rate-btn" onclick="rate('w2d4',2)">😐</button><button class="rate-btn" onclick="rate('w2d4',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w2d5" data-name="Fischstäbchen & Brokkoli">
+                <span class="day-label">Freitag</span>
+                <div class="meal"><div class="icon">🥣</div><div class="info"><b>Früh</b><span>Joghurt & Beeren</span></div></div>
+                <div class="kita-badge">Kita-Essen</div>
+                <div class="meal"><div class="icon">🐟</div><div class="info"><b>Abend</b><span>Fischstäbchen & Brokkoli</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w2d5',1)">👎</button><button class="rate-btn" onclick="rate('w2d5',2)">😐</button><button class="rate-btn" onclick="rate('w2d5',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w2d6" data-name="Heidelbeer-Pfannkuchen">
+                <span class="day-label">Samstag</span>
+                <div class="meal"><div class="icon">🥞</div><div class="info"><b>Früh</b><span>Heidelbeer-Pfannkuchen</span></div></div>
+                <div class="meal"><div class="icon">🥣</div><div class="info"><b>Abend</b><span>Grießbrei & Apfelmark</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w2d6',1)">👎</button><button class="rate-btn" onclick="rate('w2d6',2)">😐</button><button class="rate-btn" onclick="rate('w2d6',3)">❤️</button></div>
+            </div>
+
+            <div class="card" data-id="w2d7" data-name="Nudelauflauf">
+                <span class="day-label">Sonntag</span>
+                <div class="meal"><div class="icon">🥪</div><div class="info"><b>Früh</b><span>Labneh-Brot & Paprika</span></div></div>
+                <div class="meal"><div class="icon">🥘</div><div class="info"><b>Abend</b><span>Nudelauflauf mit Erbsen</span></div></div>
+                <div class="rating-row"><span style="font-size:10px; color:#94a3b8; margin-right:auto;">Rating:</span><button class="rate-btn" onclick="rate('w2d7',1)">👎</button><button class="rate-btn" onclick="rate('w2d7',2)">😐</button><button class="rate-btn" onclick="rate('w2d7',3)">❤️</button></div>
+            </div>
+        </div>
+
+        <!-- EINKAUFSLISTE SECTION -->
+        <div class="section" id="section-list">
+            <h3 style="color:var(--orange); margin-top:0;">🛒 Einkaufsliste</h3>
+            <div class="card">
+                <div class="list-cat">🍎 Obst & Gemüse</div>
+                <label class="shopping-item"><input type="checkbox" data-id="e1"><span>Bananen / Äpfel / Beeren (TK)</span></label>
+                <label class="shopping-item"><input type="checkbox" data-id="e2"><span>TK-Erbsen / TK-Brokkoli</span></label>
+                <label class="shopping-item"><input type="checkbox" data-id="e3"><span>Kartoffeln / Tomaten / Paprika</span></label>
+                
+                <div class="list-cat">🥛 Kühlung & Eier</div>
+                <label class="shopping-item"><input type="checkbox" data-id="e4"><span>Joghurt / Quark / Milch</span></label>
+                <label class="shopping-item"><input type="checkbox" data-id="e5"><span>Eier / Käse / Labneh / Butter</span></label>
+                <label class="shopping-item"><input type="checkbox" data-id="e11"><span>Fischstäbchen (TK) / Hähnchen</span></label>
+
+                <div class="list-cat">🥫 Vorrat & Snacks</div>
+                <label class="shopping-item"><input type="checkbox" data-id="e10"><span>Dinkelmehl / Haferflocken / Grieß</span></label>
+                <label class="shopping-item"><input type="checkbox" data-id="e7"><span>Bulgur / Couscous / Reis / Nudeln</span></label>
+                <label class="shopping-item"><input type="checkbox" data-id="e8"><span>Linsen / Kichererbsen (Dose)</span></label>
+                <label class="shopping-item"><input type="checkbox" data-id="e12"><span>Maisstangen / Quetschies / Zwieback</span></label>
+            </div>
+            <button class="btn-reset" onclick="clearList()">LISTE LEEREN</button>
+        </div>
+
+        <!-- SNACKS SECTION -->
+        <div class="section" id="section-snacks">
+            <h3 style="color:var(--purple); margin-top:0;">🥨 Milans Snacks</h3>
+            <div class="recipe-box snack-card">
+                <b>🥝 Sofort fertig</b>
+                <p>• Maisstangen oder Dinkel-Zwieback<br>• Weiche Birne oder reife Banane<br>• Ein paar Löffel Naturjoghurt<br>• Reiswaffeln mit etwas Nussmus</p>
+            </div>
+            <div class="recipe-box snack-card">
+                <b>🥑 Kleiner Aufwand (5 Min)</b>
+                <p>• <b>Gurken-Sticks:</b> Schälen & in Streifen.<br>• <b>Apfel-Schnitze:</b> Mikrowelle 1 Min weich dünsten.<br>• <b>Käse-Würfel:</b> Milden Käse würfeln.<br>• <b>Beeren-Bowl:</b> Banane matschen & Beeren drüber.</p>
+            </div>
+        </div>
+
+        <!-- KÖCHIN REZEPTE SECTION -->
+        <div class="section" id="section-cook">
+            <h3 style="color:var(--blue); margin-top:0;">👩‍🍳 Anleitungen</h3>
+            <div class="recipe-box"><b>🥣 Haferbrei</b><p>3 EL Haferflocken + 150ml Milch. Mikrowelle 1 Min. Banane reinmatschen.</p></div>
+            <div class="recipe-box"><b>🍲 Linsensuppe</b><p>Linsen waschen. Mit Wasser & Brühwürfel 15 Min kochen. Pürieren. Zitrone dazu!</p></div>
+            <div class="recipe-box"><b>🥘 Nudelauflauf</b><p>Gekochte Nudeln + Erbsen in Form. Becher Sahne/Milch drüber, Käse drauf. 10 Min Ofen.</p></div>
+            <div class="recipe-box"><b>🌾 Couscous</b><p>Couscous + heißes Wasser (1:1). 5 Min ziehen lassen. Etwas Butter dazu.</p></div>
+            <div class="recipe-box"><b>🥞 Dinkel-Pancakes</b><p>1 Tasse Mehl + 1 Tasse Milch + 1 Ei. In Butter goldbraun braten.</p></div>
+        </div>
+
+        <!-- POWER SECTION -->
+        <div class="section" id="section-power">
+            <h3 style="color:var(--purple); margin-top:0;">🏆 Highlights</h3>
+            <div class="card" style="background:#f0fdf4; border-color:#bbf7d0;">
+                <p style="font-size:12px; margin:0; color:#166534; font-weight:800;">Gerichte, die Milan liebt ❤️:</p>
+                <ul id="fav-list"></ul>
+            </div>
+            <div class="card"><b>🧠 Eisen (Hirn)</b><p style="font-size:13px;">Wichtig für Energie. Linsen & Eier. Immer Zitrone dazu!</p></div>
+            <div class="card"><b>🦴 Calcium (Knochen)</b><p style="font-size:13px;">Für starke Zähne. In Joghurt, Quark & Käse enthalten.</p></div>
+        </div>
+
+        <!-- SICHERHEIT SECTION -->
+        <div class="section" id="section-safe">
+            <h3 style="color:var(--red); margin-top:0;">⚠️ Sicherheit</h3>
+            <div class="card" style="border-left: 6px solid var(--red);">
+                <b>🚫 Verschlucken</b>
+                <p style="font-size:13px;">• <b>Ganze Nüsse:</b> NIEMALS im Ganzen!<br>• <b>Beeren:</b> Immer LÄNGS halbieren.<br>• <b>Möhren:</b> Nur weich gekocht.</p>
+            </div>
+            <div class="card" style="border-left: 6px solid var(--orange);">
+                <b>🧂 Salz & Zucker</b>
+                <p style="font-size:13px;">Wenig Salz nutzen. Zum Süßen lieber reife Bananen oder Apfelmark nehmen.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MOBILE NAVIGATION BAR -->
+    <div class="tab-bar">
+        <a href="#w1" class="tab-link"><span>📅</span>Woche 1</a>
+        <a href="#w2" class="tab-link"><span>🥗</span>Woche 2</a>
+        <a href="#list" class="tab-link"><span>🛒</span>Kauf</a>
+        <a href="#snacks" class="tab-link"><span>🥨</span>Snacks</a>
+        <a href="#cook" class="tab-link"><span>👩‍🍳</span>Köchin</a>
+        <a href="#power" class="tab-link"><span>🏆</span>Highlights</a>
+        <a href="#safe" class="tab-link"><span>⚠️</span>Sicher</a>
+    </div>
+</div>
+
+<script>
+    function updateFavorites() {
+        const favList = document.getElementById('fav-list');
+        favList.innerHTML = '';
+        document.querySelectorAll('.card[data-id]').forEach(card => {
+            const id = card.getAttribute('data-id');
+            const name = card.getAttribute('data-name');
+            const score = localStorage.getItem('r_' + id);
+            if (score === '3') {
+                const li = document.createElement('li');
+                li.innerText = name;
+                favList.appendChild(li);
+            }
+        });
+        if (favList.innerHTML === '') {
+            favList.innerHTML = '<li style="background:none; color:#94a3b8; font-weight:400; font-size:12px; border:1px dashed #cbd5e1;">Keine Favoriten markiert.</li>';
+        }
+    }
+
+    window.onload = () => {
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            if (localStorage.getItem(cb.getAttribute('data-id')) === 'true') cb.checked = true;
+        });
+        document.querySelectorAll('.card[data-id]').forEach(card => {
+            const id = card.getAttribute('data-id');
+            const score = localStorage.getItem('r_' + id);
+            if (score) {
+                const btn = card.querySelectorAll('.rate-btn')[parseInt(score) - 1];
+                if(btn) btn.classList.add('active');
+            }
+        });
+        updateFavorites();
+    };
+
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', (e) => localStorage.setItem(e.target.getAttribute('data-id'), e.target.checked));
+    });
+
+    function rate(id, score) {
+        localStorage.setItem('r_' + id, score);
+        const card = document.querySelector(`.card[data-id="${id}"]`);
+        card.querySelectorAll('.rate-btn').forEach((b, i) => b.classList.toggle('active', i === score - 1));
+        updateFavorites();
+    }
+
+    function clearList() {
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.checked = false;
+            localStorage.removeItem(cb.getAttribute('data-id'));
+        });
+    }
+</script>
+
+</body>
+</html>
